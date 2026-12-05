@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "video-notes",
+  "name": "通用视频下载与图文笔记（抖音 / B站 / YouTube）",
+  "version": "0.3.0",
+  "description": "统一多源视频下载（抖音 Playwright 自动扫码、B站 yt-dlp 单集优先与合集探测、YouTube 等）、本地 Whisper 转写（有 N 卡用 GPU，没有用 CPU；路径都从 Atlas 机器档案来）、长视频场景抽帧与图文笔记入库。",
+  "author": "gulong-oskernel",
+  "license": "MIT",
+  "repository": "https://github.com/gulong-oskernel/atlas-plugin-video-notes",
+  "triggers": {
+    "patterns": [
+      "douyin\\.com",
+      "iesdouyin\\.com",
+      "bilibili\\.com",
+      "b23\\.tv",
+      "\\bBV[0-9A-Za-z]{10}\\b",
+      "youtube\\.com/watch",
+      "youtu\\.be/",
+      "(抖音|B站|哔哩哔哩).*(视频|下载|转录|转写|笔记|合集)"
+    ],
+    "desktop": false,
+    "stableRoute": true
+  },
+  "playbook": "playbook.md",
+  "scriptFirst": {
+    "cmd": "\"{{PLUGIN_DIR}}\\.venv\\Scripts\\python.exe\" -u \"{{PLUGIN_DIR}}\\scripts\\fetch.py\" \"<视频链接>\" --cookies \"{{PLUGIN_DATA}}\\cookies.json\" --outbox \".\\.outbox\"",
+    "blockedExitCodes": [
+      5,
+      6
+    ]
+  },
+  "skills": [
+    "skills/media-pipeline"
+  ],
+  "configSchema": {
+    "noteParent": {
+      "type": "string",
+      "default": "book-claude-ai-c04"
+    }
+  },
+  "setup": {
+    "win32": "scripts/setup.ps1"
+  }
+}
