@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "video-notes",
   "name": "视频笔记",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "统一多源视频下载（抖音 Playwright 自动扫码、B站 yt-dlp 单集优先与合集探测、YouTube 等）、本地 Whisper 转写（有 N 卡用 GPU，没有用 CPU；路径都从 Atlas 机器档案来）、长视频场景抽帧与图文笔记入库。",
   "author": "gulong-oskernel",
   "license": "MIT",
@@ -31,6 +31,23 @@
   },
   "skills": [
     "skills/media-pipeline"
+  ],
+  "pages": [
+    {
+      "key": "intro",
+      "title": "介绍",
+      "file": "docs/intro.md"
+    },
+    {
+      "key": "usage",
+      "title": "使用",
+      "file": "docs/usage.md"
+    },
+    {
+      "key": "how",
+      "title": "原理",
+      "file": "docs/how-it-works.md"
+    }
   ],
   "config": {
     "book": {
