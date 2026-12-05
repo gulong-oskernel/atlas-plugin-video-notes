@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "video-notes",
-  "name": "通用视频下载与图文笔记（抖音 / B站 / YouTube）",
-  "version": "0.3.0",
+  "name": "视频笔记",
+  "version": "0.4.0",
   "description": "统一多源视频下载（抖音 Playwright 自动扫码、B站 yt-dlp 单集优先与合集探测、YouTube 等）、本地 Whisper 转写（有 N 卡用 GPU，没有用 CPU；路径都从 Atlas 机器档案来）、长视频场景抽帧与图文笔记入库。",
   "author": "gulong-oskernel",
   "license": "MIT",
@@ -32,11 +32,42 @@
   "skills": [
     "skills/media-pipeline"
   ],
-  "configSchema": {
-    "noteParent": {
+  "config": {
+    "book": {
       "type": "string",
-      "default": "book-claude-ai-c04"
+      "default": "",
+      "scope": "user",
+      "title": "笔记默认放哪本书（书或章的编号，空=每次现场选）"
+    },
+    "maxHeight": {
+      "type": "number",
+      "default": 720,
+      "scope": "user",
+      "title": "下载清晰度上限（像素高）"
+    },
+    "glossary": {
+      "type": "string",
+      "default": "",
+      "scope": "user",
+      "title": "常用术语（逗号分隔，帮转写认专有名词）"
+    },
+    "asrModel": {
+      "type": "string",
+      "default": "",
+      "scope": "machine",
+      "title": "这台用哪个转写模型（空=按显卡自动）"
     }
+  },
+  "requires": {
+    "tools": [
+      "ffmpeg",
+      "ffprobe"
+    ],
+    "gpu": "optional",
+    "minFreeGB": 20,
+    "os": [
+      "windows"
+    ]
   },
   "setup": {
     "win32": "scripts/setup.ps1"

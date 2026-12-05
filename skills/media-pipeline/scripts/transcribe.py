@@ -10,7 +10,8 @@ New videos given on the command line are registered first (same as ingest.py). S
 are skipped, so it can be re-run as segments arrive. Audio goes to the plugin's tmp dir as a 16 kHz mono wav
 and is deleted after.
 
---glossary: names and terms that occur in the recording (people, products, module names); a file with one
+Each transcribed segment appends a line to the plugin's history.jsonl.
+--glossary (default: the plugin option "glossary"): names and terms that occur in the recording (people, products, module names); a file with one
 term per line or a literal comma-separated string. It is passed as Whisper's initial prompt and is the
 main lever on recognition of proper nouns.
 Output: transcript.json [{seg, start, end, text}] (global seconds) and transcript.txt.
@@ -131,7 +132,7 @@ def main():
     segs = json.load(open(tj, encoding="utf-8")) if os.path.exists(tj) else []
     model, used = load_model()
     print("asr: %s/%s %s" % (used["device"], used["compute"], used["model"]), flush=True)
-    prompt = glossary(a.glossary, a.lang)
+    prompt = glossary(a.glossary or config.options().get("glossary"), a.lang)
     for i, s in todo:
         t0 = time.time()
         pcm = audio(s["file"])
@@ -152,6 +153,8 @@ def main():
         write_txt(out, m, segs)
         print("segment %d: %.1f min audio, %d lines in %.0f s  (%s)" % (
             i, len(pcm) / 16000 / 60, n, time.time() - t0, os.path.basename(s["file"])), flush=True)
+        config.record(step="transcribe", video=os.path.abspath(s["file"]), work=out, device=used["device"],
+                      model=used["model"], audio_min=round(len(pcm) / 16000 / 60, 1), secs=round(time.time() - t0), ok=True)
     print("transcript -> %s" % os.path.join(out, "transcript.txt"))
 
 

@@ -2,12 +2,16 @@
 """Where this plugin keeps things on this machine. Nothing here is hardcoded to one PC.
 
 Each value comes from, in order:
+  0. options the user set in Atlas (plugin.json "config"; Atlas writes them to {{PLUGIN_DATA}}/options.json,
+     ATLAS_PLUGIN_OPTION_<KEY> overrides) - maxHeight, book, glossary, asrModel
   1. {{PLUGIN_DATA}}/state.json  - this machine's own overrides (never synced), e.g.
        {"tools": {"ffmpeg": "<path>"}, "asr": {"python": "<venv python>", "model": "<name or dir>", "device": "cpu"}}
   2. Atlas's machine profile ~/.xpanel/machine.json (storage root, cache, cuda, tool paths)
   3. probing (PATH)
 
     python config.py      prints what this machine resolves to (one line per item; MISSING lines say what to do)
+    python config.py record step=publish key=BV1xx page=1 note=<note id>
+                          appends one line to the task history (history.jsonl)
 
 Stdlib only: it is imported both by the plugin venv and by an external Whisper venv.
 """
@@ -21,6 +25,9 @@ PLUGIN_ID = "video-notes"
 XPANEL = Path.home() / ".xpanel"
 DATA = XPANEL / "plugins" / "data" / PLUGIN_ID          # small state: cookies, state.json
 STATE_FILE = DATA / "state.json"
+HISTORY = DATA / "history.jsonl"                      # one line per finished or failed step, append only
+OPTIONS = DATA / "options.json"                       # written by Atlas from the plugin page; read only here
+MANIFEST = Path(__file__).resolve().parent.parent / "plugin.json"
 
 
 def _read(p):
@@ -94,7 +101,7 @@ def ffmpeg_dir():
 
 def asr():
     """Transcription choice: {python, model, device, compute}. GPU when the machine has CUDA and it has not failed here."""
-    a = state().get("asr", {})
+    a = {**({"model": options().get("asrModel")} if options().get("asrModel") else {}), **state().get("asr", {})}
     cuda = bool(profile().get("cuda")) if profile() else bool(shutil.which("nvidia-smi"))
     device = a.get("device") or ("cuda" if cuda and not a.get("cudaFailed") else "cpu")
     return {
@@ -103,6 +110,47 @@ def asr():
         "device": device,
         "compute": "float16" if device == "cuda" else "int8",
     }
+
+
+def options():
+    """User options: plugin.json defaults < options.json (Atlas) < ATLAS_PLUGIN_OPTION_<KEY>."""
+    decl = _read(MANIFEST).get("config", {})
+    saved = _read(OPTIONS)
+    out = {}
+    for k, d in decl.items():
+        v = os.environ.get("ATLAS_PLUGIN_OPTION_" + k.upper(), saved.get(k, d.get("default", "")))
+        if d.get("type") == "number":
+            try:
+                v = int(v)
+            except (TypeError, ValueError):
+                v = d.get("default", 0)
+        out[k] = v
+    return out
+
+
+def history():
+    """All history records, oldest first; a torn last line (crash mid-write) is skipped."""
+    out = []
+    try:
+        lines = HISTORY.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            pass
+    return out
+
+
+def record(**rec):
+    """Append one history line. Paths and ids only: never cookies or note bodies."""
+    import time
+    rec = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), **{k: v for k, v in rec.items() if v not in (None, "")}}
+    DATA.mkdir(parents=True, exist_ok=True)
+    with open(HISTORY, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    return rec
 
 
 def free_gb(p):
@@ -117,6 +165,13 @@ def free_gb(p):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
+    if sys.argv[1:2] == ["record"]:
+        kv = dict(x.split("=", 1) for x in sys.argv[2:] if "=" in x)
+        if "page" in kv and kv["page"].isdigit():
+            kv["page"] = int(kv["page"])
+        kv.setdefault("ok", True)
+        print(json.dumps(record(**kv), ensure_ascii=False))
+        return
     pr = profile()
     gpu = ", ".join(g.get("name", "") for g in pr.get("gpus", [])) or "none"
     print("CONTEXT machine: profile=%s gpu=%s cuda=%s" % ("ok" if pr else "MISSING (old Atlas?)", gpu, pr.get("cuda")))
@@ -128,6 +183,7 @@ def main():
         p = tool(t)
         print("CONTEXT %s: %s" % (t, p) if p else "MISSING %s: %s" % (t, HINT[t]))
     print("CONTEXT state: %s%s" % (STATE_FILE, "" if STATE_FILE.exists() else " (none, defaults)"))
+    print("CONTEXT options: " + " ".join("%s=%s" % (k, v if v != "" else "(auto)") for k, v in options().items()))
 
 
 if __name__ == "__main__":

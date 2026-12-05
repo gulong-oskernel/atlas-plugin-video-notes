@@ -150,6 +150,7 @@ def inspect_bilibili(url: str, cookies_file: str = "") -> dict:
             "is_collection": collection_type != "single",
             "collection_type": collection_type,
             "collection_title": collection_title,
+            "collection_id": bvid if collection_type == "multi_p" else str((season or {}).get("id") or "") if collection_type == "ugc_season" else "",
             "episode_count": len(episodes) if episodes else 1,
             "total_collection_min": round(total_collection_s / 60, 1),
             "episodes": episodes,

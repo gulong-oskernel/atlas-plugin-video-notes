@@ -35,6 +35,18 @@ to the shared Hugging Face cache `<cache>/huggingface`. Transcription uses `larg
 (int8) on CPU; a CUDA load failure falls back to CPU and is remembered. Run `python scripts/config.py` to see
 what this machine resolves to.
 
+## Options, history, context
+- **Options** are declared in `plugin.json` `config`, each with a `scope`: `user` options (default book, max
+  height, glossary) follow the user across machines, `machine` options (`asrModel`) stay on this one. Atlas shows
+  them as a form on the plugin page and writes the current values to `<data>/options.json`; the plugin only reads
+  that file (`ATLAS_PLUGIN_OPTION_<KEY>` overrides). `requires` says what the plugin needs (ffmpeg, disk space).
+- **History**: each fetch, transcription and publish appends a line to `<data>/history.jsonl` (paths and ids
+  only). A link fetched before whose file is still there returns the existing path at once; collection
+  progress is counted from it. `publish_xpanel.py --src <key>` tags the note `src:<key>`, so every machine sees
+  the video was already written up.
+- **Context**: `fetch.py <link> --status` prints `CONTEXT` lines (machine, options, history for this link,
+  next step) without downloading; every fetch prints them first.
+
 ## Usage
 ```powershell
 # Inspect a Bilibili video / collection (multi-P or ugc_season) without downloading
